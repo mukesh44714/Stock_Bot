@@ -1,0 +1,28 @@
+name: market-alert
+on:
+  schedule:
+    - cron: "47 2 * * 1-5"   # 08:17 IST, morning session
+    - cron: "47 6 * * 1-5"   # 12:17 IST, afternoon session
+  workflow_dispatch:
+concurrency: market-alert
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy requests
+      - uses: actions/cache@v4
+        with:
+          path: |
+            alert_state.json
+            spike_state.json
+          key: market-state-${{ github.run_id }}
+          restore-keys: market-state-
+      - run: python run_market.py ${{ github.event.schedule == '47 2 * * 1-5' && '12:30' || '15:40' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
